@@ -31,9 +31,9 @@ gradient, and **a row used twice must receive the sum of both contributions**.
 `Tensor.__getitem__` already implemented this, with `np.add.at`:
 
 ```python
-def _backward() -> None:
+def _backward(grad: np.ndarray) -> None:
     buffer = np.zeros(in_shape)
-    np.add.at(buffer, index, out.grad)
+    np.add.at(buffer, index, grad)
     self.grad = self.grad + buffer
 ```
 
@@ -61,8 +61,8 @@ two leading dimensions, `(batch, head)`, instead of one.
 `_unbroadcast`:
 
 ```python
-grad_self  = out.grad @ np.swapaxes(other.data, -1, -2)
-grad_other = np.swapaxes(self.data, -1, -2) @ out.grad
+grad_self  = grad @ np.swapaxes(other.data, -1, -2)
+grad_other = np.swapaxes(self.data, -1, -2) @ grad
 ```
 
 `(B, H, T, d) @ (B, H, d, T)` therefore differentiates with exactly the same
