@@ -25,3 +25,9 @@ web/.vite/
 # run records (keep the committed reference ones)
 runs/*
 !runs/reference/
+
+# deblur: downloaded photos (not ours to redistribute) and scratch training runs.
+# The shipped weights live in deblur/pretrained/ and are kept.
+deblur/datasets/
+deblur/runs/
+!deblur/pretrained/*.npz

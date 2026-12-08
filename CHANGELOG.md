@@ -8,12 +8,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `nabla.nn.conv`: `conv2d` and `Conv2d`, via im2col/col2im as a single graph node, PyTorch `(N, C, H, W)` layout, stride and padding. 25 tests in `tests/test_conv.py`: forward against a naive four-loop reference, finite-difference gradients for input/weight/bias across strides, padding, rectangular kernels and stacked layers, and a layer that recovers a known blur kernel.
+- `deblur/`: a separate application built on the engine. An uncertainty-aware deblurring CNN (47k parameters) that outputs a sharpened image and a per-pixel error estimate, trained on Train400. On Set12 it beats the blurry input by 0.9–2.5 dB and matches or beats Wiener deconvolution given the true kernel on SSIM at every blur level; 2σ coverage 95.9%. On motion blur (never trained on) it degrades the image *and its uncertainty does not rise*: measured and documented in `deblur/README.md`. Pretrained weights in `deblur/pretrained/`. 21 tests in `tests/test_deblur.py`.
+- `python -m deblur.app`: a local web page for the deblurrer (drag-and-drop or paste, before/after slider, confidence map with an optional overlay, download). Standard-library server bound to localhost, uploads capped at 25 MB, decompression bombs refused, nothing written to disk. 8 HTTP tests in `tests/test_deblur_app.py`.
+- Optional dependency group `deblur = ["pillow>=10.0"]`; the engine itself still needs only NumPy.
 - `mypy` type-check job in CI; the package is type-clean (42 errors fixed).
 - `RMSprop` optimiser, and learning-rate schedules (`nabla.optim.schedules`: constant, step decay, exponential, cosine, warmup) for `Trainer.fit(lr_schedule=...)`.
 - Offline tests for the MNIST loader (IDX parsing, caching, subsets).
 
 ### Fixed
 - `Dataset` accepts image-shaped samples, so `load_mnist(flatten=False)` works.
+
+### Known issues
+- Every `Tensor` op's `_backward` closure references its own output, so each graph is a reference cycle freed only by the cycle collector. Harmless at MNIST scale; with conv-sized buffers, training grew ~50 MB/step until OOM. `deblur/` calls `gc.collect()` per step; the core fix is not yet made.
 
 ## [0.2.1] - 2026-10-26
 
