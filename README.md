@@ -2,14 +2,14 @@
 
 # ∇ nabla
 
-**An automatic differentiation engine built from scratch, and a neural network trained with it to 97.63% on MNIST.**
+**An automatic differentiation engine built from scratch, and a neural network trained with it to 98.41% on MNIST.**
 
 No PyTorch. No TensorFlow. No JAX. The computational graph, the backward pass,
 the neural network, the optimisers and the training loop are all implemented
 here, from the mathematics up.
 
 [![tests](https://github.com/Adebayodamilola20/autograd-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/Adebayodamilola20/autograd-engine/actions/workflows/tests.yml)
-[![MNIST](https://img.shields.io/badge/MNIST-97.63%25-22c55e)](docs/14-mnist.md)
+[![MNIST](https://img.shields.io/badge/MNIST-98.41%25-22c55e)](docs/14-mnist.md)
 [![gradient checks](https://img.shields.io/badge/gradient%20checks-183-4c72b0)](docs/06-gradient-checking.md)
 [![python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-4c72b0)](https://github.com/Adebayodamilola20/autograd-engine/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -61,10 +61,11 @@ between "here is an image" and "here is a trained classifier".
 
 | | |
 |---|---|
-| **MNIST test accuracy** | **97.63%** (9,763 / 10,000 unseen digits) |
-| Architecture | 784 → 128 → 64 → 10, ReLU |
-| Parameters | 109,386 |
-| Training time | 16.3 s, 14 epochs |
+| **MNIST test accuracy** | **98.41%** (9,841 / 10,000 unseen digits), `configs/mnist_v2.json` |
+| Architecture | 784 → 256 → 128 → 10, ReLU, cosine schedule |
+| Parameters | 235,146 |
+| Training time | 28 of 30 epochs (early stopped) |
+| Baseline | 97.63% with `configs/mnist.json` (109,386 params, constant lr) |
 | Tests | 999, including 183 finite-difference gradient checks |
 | Reproducible | seed 0, identical result every run |
 
@@ -230,7 +231,8 @@ clipping.
 checkpointing (model *and* optimiser state), early stopping, LR schedules.
 
 **A tensor engine**: the same reverse-mode algorithm where a node is an array
-instead of a float. Broadcasting, reductions, matmul, reshape, transpose.
+instead of a float. Broadcasting, reductions, matmul, reshape, transpose, and
+`Conv2d` (im2col, one graph node, gradient-checked).
 
 **A transformer**: `Embedding`, `LayerNorm`, `GELU`, multi-head causal
 self-attention, and a full GPT, with byte-level BPE and character tokenizers.
@@ -397,7 +399,8 @@ The headline numbers come from config files, and every training run writes a
 record of exactly what ran:
 
 ```bash
-python examples/train_mnist.py --config configs/mnist.json                      # 97.63%
+python examples/train_mnist.py --config configs/mnist_v2.json                   # 98.41%
+python examples/train_mnist.py --config configs/mnist.json                      # 97.63%, the baseline
 python examples/train_language_model.py --config configs/tinyshakespeare.json   # needs data/raw/tinyshakespeare.txt
 ```
 
@@ -405,7 +408,10 @@ Each run saves `runs/<name>_<timestamp>.json` with the full config, its hash,
 the git commit, Python/NumPy versions and the final metrics.
 [`runs/reference/mnist.json`](runs/reference/mnist.json) is the record of the
 97.63% run; same config hash plus same commit means the same experiment.
-Command-line flags still override anything in a config. CI runs
+[`runs/reference/mnist_v2.json`](runs/reference/mnist_v2.json) is the record
+of the 98.41% run. Command-line flags still override anything in a config, and
+`--lr-schedule {cosine,step,exponential,warmup}` switches the learning-rate
+schedule without editing the file. CI runs
 `configs/mnist_ci.json` on every push and fails if the recorded test accuracy
 drops below 94% (`python -m nabla.training.runs check ...`); the record is
 kept as a build artifact.
@@ -433,7 +439,7 @@ python web/server.py                      # the interactive demo
 ```
 nabla/
   core/        value.py  graph.py  tensor.py  gradcheck.py
-  nn/          module  parameter  neuron  layer  mlp  activations  init  tensor_mlp
+  nn/          module  parameter  neuron  layer  mlp  activations  init  tensor_mlp  conv
   losses/      mse  cross_entropy  tensor_losses
   optim/       optimizer  sgd  adam
   data/        dataset  mnist
@@ -445,6 +451,7 @@ examples/      runnable, narrated demonstrations
 benchmarks/    vs PyTorch, and the profiler
 experiments/   the Phase 22 sweeps
 web/           the interactive demo (stdlib server + vanilla JS)
+deblur/        uncertainty-aware image deblurring built on the engine (see deblur/README.md)
 docs/          21 chapters, ~4,400 lines
 ```
 
@@ -576,8 +583,9 @@ finite differences.
 
 ## Future work
 
-Convolutions (the clearest next step: MNIST at 99.5% needs translation
-equivariance our MLP has to learn separately for every position) · batch norm,
+A convolutional MNIST model (`Conv2d` now exists, and is already used by
+[`deblur/`](deblur/README.md); 99.5% needs the translation equivariance our MLP
+has to learn separately for every position) · batch norm,
 whose backward rule is genuinely tricky · a fuller Tensor API · forward mode, to
 make the duality concrete · second derivatives, by making `backward()` itself
 differentiable · a GPU backend.

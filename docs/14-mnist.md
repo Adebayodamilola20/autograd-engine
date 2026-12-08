@@ -16,6 +16,12 @@ verified against finite differences before we got here.
 
 Reproducible: seed 0, same numbers every run.
 
+> **Current best:** `configs/mnist_v2.json` reaches **98.41%** with a wider
+> 784 → 256 → 128 → 10 network and a cosine learning-rate schedule (recorded in
+> [`runs/reference/mnist_v2.json`](../runs/reference/mnist_v2.json)). This
+> chapter walks through the baseline run above — the smaller configuration the
+> tables and figures below are built from.
+
 ---
 
 ## 1. The setup

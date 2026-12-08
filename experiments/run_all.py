@@ -29,6 +29,7 @@ EXPERIMENTS = [
     ("architecture", "exp_architecture.py", "Depth and width"),
     ("optimizers", "exp_optimizers.py", "SGD vs momentum vs Adam"),
     ("batch_size", "exp_batch_size.py", "Batch size and the linear scaling rule"),
+    ("schedules", "exp_schedules.py", "Learning-rate schedules: constant vs cosine vs warmup vs decay"),
 ]
 
 
