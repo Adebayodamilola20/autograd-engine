@@ -17,6 +17,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - `Dataset` accepts image-shaped samples, so `load_mnist(flatten=False)` works.
+- The Trainer's non-finite loss check ran *after* `optimizer.step()`, so a run that reported "loss became nan" had already written `nan` into the model. It now fires before `backward()`, leaving the weights inspectable, and a new guard rejects a non-finite gradient norm before the update. Three regression tests in `tests/test_trainer.py`, each verified to fail against the old loop.
 
 ### Known issues
 - Every `Tensor` op's `_backward` closure references its own output, so each graph is a reference cycle freed only by the cycle collector. Harmless at MNIST scale; with conv-sized buffers, training grew ~50 MB/step until OOM. `deblur/` calls `gc.collect()` per step; the core fix is not yet made.
