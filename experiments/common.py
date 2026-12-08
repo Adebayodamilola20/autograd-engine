@@ -37,6 +37,7 @@ from nabla.data.mnist import load_mnist  # noqa: E402
 from nabla.losses.tensor_losses import tensor_cross_entropy  # noqa: E402
 from nabla.nn.tensor_mlp import TensorMLP  # noqa: E402
 from nabla.optim import SGD, Adam  # noqa: E402
+from nabla.optim.schedules import cosine, exponential, step_decay, warmup  # noqa: E402
 from nabla.training import Trainer  # noqa: E402
 
 # Defaults every experiment inherits unless it deliberately overrides one.
@@ -105,6 +106,35 @@ def get_data(n_train: int, n_test: int, seed: int = 0):
     return _CACHE[key]
 
 
+def _build_schedule(config: dict[str, Any]):
+    """Build the ``Trainer.fit`` schedule from config, or None for constant lr.
+
+    Recognised keys (all optional): ``lr_schedule`` (one of none, cosine,
+    step, exponential, warmup), ``schedule_gamma``, ``schedule_every``,
+    ``warmup_epochs``, ``min_lr``. Computed from the epoch number alone, so a
+    resumed run replays the same rates a straight run would have had.
+    """
+    name = config.get("lr_schedule", "none")
+    if not name or name == "none":
+        return None
+    lr = config["lr"]
+    epochs = config["epochs"]
+    gamma = config.get("schedule_gamma", 0.5)
+    every = config.get("schedule_every", 5)
+    min_lr = config.get("min_lr", 1e-5)
+    if name == "cosine":
+        return cosine(lr, total_epochs=epochs, min_lr=min_lr)
+    if name == "step":
+        return step_decay(lr, every=every, gamma=gamma)
+    if name == "exponential":
+        return exponential(lr, gamma=gamma)
+    if name == "warmup":
+        warm = config.get("warmup_epochs", 3)
+        tail = max(1, epochs - warm)
+        return warmup(lr, epochs=warm, after=cosine(lr, total_epochs=tail, min_lr=min_lr))
+    raise ValueError(f"unknown lr_schedule {name!r}")
+
+
 # ======================================================================
 # a single run
 # ======================================================================
@@ -154,6 +184,8 @@ def run_once(
 
     result = RunResult(label=label, config=config, seed=seed)
 
+    schedule = _build_schedule(config)
+
     # A callback samples gradient health once per epoch. Cheap, and it is the
     # only way to distinguish "not learning" from "learning slowly".
     def on_epoch_end(metrics: Any) -> None:
@@ -180,6 +212,7 @@ def run_once(
             val_loader,
             epochs=config["epochs"],
             callbacks=[on_epoch_end],
+            lr_schedule=schedule,
         )
         result.train_loss = list(history["train_loss"])
         result.val_loss = list(history.get("val_loss", []))

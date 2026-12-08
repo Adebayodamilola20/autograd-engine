@@ -30,7 +30,14 @@ from nabla.losses import softmax_cross_entropy  # noqa: E402
 from nabla.losses.tensor_losses import tensor_cross_entropy  # noqa: E402
 from nabla.nn import MLP  # noqa: E402
 from nabla.nn.tensor_mlp import TensorMLP  # noqa: E402
-from nabla.optim import SGD, Adam  # noqa: E402
+from nabla.optim import SGD, Adam, AdamW, RMSprop  # noqa: E402
+from nabla.optim.schedules import (  # noqa: E402
+    Schedule,
+    cosine,
+    exponential,
+    step_decay,
+    warmup,
+)
 from nabla.training import Trainer, confusion_counts  # noqa: E402
 from nabla.training.runs import load_config, write_run_record  # noqa: E402
 
@@ -52,8 +59,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--hidden", type=int, nargs="*", default=[128, 64])
     p.add_argument("--activation", default="relu",
                    choices=["relu", "tanh", "sigmoid", "leaky_relu"])
-    p.add_argument("--optimizer", default="adam", choices=["adam", "sgd"])
-    p.add_argument("--lr", type=float, default=None, help="default: 1e-3 Adam, 0.1 SGD")
+    p.add_argument("--optimizer", default="adam",
+                   choices=["adam", "adamw", "rmsprop", "sgd"])
+    p.add_argument("--lr", type=float, default=None,
+                   help="default: 1e-3 for adam/adamw/rmsprop, 0.1 for SGD")
     p.add_argument("--momentum", type=float, default=0.9)
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch-size", type=int, default=64)
@@ -62,6 +71,19 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--val-fraction", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--grad-clip", type=float, default=None)
+    p.add_argument("--weight-decay", type=float, default=0.0,
+                   help="L2 penalty (decoupled for adamw)")
+    p.add_argument("--lr-schedule", default="none",
+                   choices=["none", "cosine", "step", "exponential", "warmup"],
+                   help="learning-rate schedule, applied at the start of every epoch")
+    p.add_argument("--schedule-gamma", type=float, default=0.5,
+                   help="per-drop factor for the step and exponential schedules")
+    p.add_argument("--schedule-every", type=int, default=5,
+                   help="epochs between drops for the step schedule")
+    p.add_argument("--warmup-epochs", type=int, default=3,
+                   help="warmup epochs before the cosine tail takes over")
+    p.add_argument("--min-lr", type=float, default=1e-5,
+                   help="floor the cosine schedule decays to")
     p.add_argument("--no-plots", action="store_true")
     p.add_argument("--config", type=Path, default=None,
                    help="JSON file of settings (keys = option names, e.g. batch_size); "
@@ -76,10 +98,33 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def build_schedule(args: argparse.Namespace) -> Schedule | None:
+    """Turn the ``--lr-schedule`` flags into the callable ``Trainer.fit`` wants.
+
+    The schedule is computed from the epoch number alone, so resuming a run
+    from a checkpoint replays exactly the rates a straight run would have had.
+    """
+    if args.lr_schedule == "none":
+        return None
+    if args.lr_schedule == "cosine":
+        return cosine(args.lr, total_epochs=args.epochs, min_lr=args.min_lr)
+    if args.lr_schedule == "step":
+        return step_decay(args.lr, every=args.schedule_every, gamma=args.schedule_gamma)
+    if args.lr_schedule == "exponential":
+        return exponential(args.lr, gamma=args.schedule_gamma)
+    # warmup: ramp linearly, then hand the rest of the run to a cosine tail
+    tail = max(1, args.epochs - args.warmup_epochs)
+    return warmup(
+        args.lr,
+        epochs=args.warmup_epochs,
+        after=cosine(args.lr, total_epochs=tail, min_lr=args.min_lr),
+    )
+
+
 def main() -> int:
     args = parse_args()
     if args.lr is None:
-        args.lr = 1e-3 if args.optimizer == "adam" else 0.1
+        args.lr = 1e-3 if args.optimizer in ("adam", "adamw", "rmsprop") else 0.1
 
     # The scalar engine needs ~20 s per sample on this architecture, so it gets
     # a small subset by default. That is not a limitation to hide -- it is the
@@ -129,12 +174,20 @@ def main() -> int:
         print(f"    ~{nodes:,} graph nodes per sample, all Python objects.")
         print("    This is the slow path, run deliberately -- see benchmarks/.")
 
-    optimizer = (
-        Adam(model.parameters(), lr=args.lr)
-        if args.optimizer == "adam"
-        else SGD(model.parameters(), lr=args.lr, momentum=args.momentum)
-    )
+    if args.optimizer == "adam":
+        optimizer = Adam(model.parameters(), lr=args.lr)
+    elif args.optimizer == "adamw":
+        optimizer = AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    elif args.optimizer == "rmsprop":
+        optimizer = RMSprop(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    else:
+        optimizer = SGD(model.parameters(), lr=args.lr, momentum=args.momentum)
+    schedule = build_schedule(args)
     print(f"    optimizer: {optimizer!r}")
+    if schedule is not None:
+        rates = [round(schedule(e, args.lr), 6) for e in range(1, args.epochs + 1)]
+        print(f"    lr schedule: {args.lr_schedule}   "
+              f"{rates[0]:g} → {rates[-1]:g} over {args.epochs} epochs")
     print("    loss: softmax cross-entropy (log-sum-exp stabilised)")
 
     # ══════════════════════════════════════════════════════════════════
@@ -151,6 +204,7 @@ def main() -> int:
         checkpoint_dir=ARTIFACTS / "mnist_checkpoints",
         checkpoint_metric="val_acc",
         early_stopping_patience=8,
+        lr_schedule=schedule,
     )
     total_seconds = time.perf_counter() - started
 

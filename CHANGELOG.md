@@ -14,6 +14,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `mypy` type-check job in CI; the package is type-clean (42 errors fixed).
 - `RMSprop` optimiser, and learning-rate schedules (`nabla.optim.schedules`: constant, step decay, exponential, cosine, warmup) for `Trainer.fit(lr_schedule=...)`.
 - Offline tests for the MNIST loader (IDX parsing, caching, subsets).
+- `--lr-schedule {none,cosine,step,exponential,warmup}` (with `--schedule-gamma`, `--schedule-every`, `--warmup-epochs`, `--min-lr`), `--optimizer {adamw,rmsprop}` and `--weight-decay` on `examples/train_mnist.py`, so the schedules and the newer optimisers are reachable from the training script.
+- `experiments/exp_schedules.py` (registered in `run_all.py`): constant vs cosine vs warmup vs step vs exponential, averaged over seeds, with the spread reported. `experiments/common.py` gained `_build_schedule` so experiment configs can carry `lr_schedule`. Result: on the 8,000-sample subset constant lr beat every schedule at both 8 and 20 epochs — the decay ends the run undertrained (higher final training loss; cosine's gap narrows from −0.80 to −0.23 pts as the horizon doubles). The `mnist_v2` cosine win is a full-data, early-stopped result, not a general law: a schedule pays off only when the run keeps learning after the decay bites.
+- The schedules module in `docs/12-training.md`, replacing the raw-lambda example.
+- `configs/mnist_v2.json`: a new best on MNIST of **98.41%** test accuracy (from 97.63%) — 784→256→128→10 with a cosine schedule over 30 epochs, early-stopped at 28. Reproduced twice from the config alone; recorded in `runs/reference/mnist_v2.json`. `configs/mnist.json` is unchanged and still reproduces 97.63%.
 
 ### Fixed
 - `Dataset` accepts image-shaped samples, so `load_mnist(flatten=False)` works.

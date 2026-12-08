@@ -1,0 +1,43 @@
+{
+  "name": "mnist_v2",
+  "timestamp": "2026-11-26T14:07:20+00:00",
+  "config": {
+    "engine": "tensor",
+    "hidden": [
+      256,
+      128
+    ],
+    "activation": "relu",
+    "optimizer": "adam",
+    "lr": 0.001,
+    "momentum": 0.9,
+    "epochs": 30,
+    "batch_size": 64,
+    "n_train": null,
+    "n_test": null,
+    "val_fraction": 0.1,
+    "seed": 0,
+    "grad_clip": null,
+    "weight_decay": 0.0,
+    "lr_schedule": "cosine",
+    "schedule_gamma": 0.5,
+    "schedule_every": 5,
+    "warmup_epochs": 3,
+    "min_lr": 1e-05,
+    "no_plots": true,
+    "config": "configs/mnist_v2.json"
+  },
+  "config_hash": "11d6d42899d6",
+  "git_commit": "bac8aca",
+  "python": "3.13.5",
+  "numpy": "2.2.6",
+  "platform": "macOS-15.6.1-x86_64-i386-64bit-Mach-O",
+  "results": {
+    "test_accuracy": 0.9841,
+    "test_loss": 0.09125238796090807,
+    "best_val_accuracy": 0.9834972495415902,
+    "epochs_run": 28,
+    "parameters": 235146,
+    "training_seconds": 333.37
+  }
+}
