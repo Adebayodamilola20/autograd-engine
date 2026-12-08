@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `nabla.nn.conv`: `conv2d` and `Conv2d`, via im2col/col2im as a single graph node, PyTorch `(N, C, H, W)` layout, stride and padding. 25 tests in `tests/test_conv.py`: forward against a naive four-loop reference, finite-difference gradients for input/weight/bias across strides, padding, rectangular kernels and stacked layers, and a layer that recovers a known blur kernel.
 - `mypy` type-check job in CI; the package is type-clean (42 errors fixed).
 - `RMSprop` optimiser, and learning-rate schedules (`nabla.optim.schedules`: constant, step decay, exponential, cosine, warmup) for `Trainer.fit(lr_schedule=...)`.
 - Offline tests for the MNIST loader (IDX parsing, caching, subsets).
