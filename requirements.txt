@@ -51,7 +51,7 @@ numpy==2.5.4 ; python_full_version >= '3.12'
     #   contourpy
     #   matplotlib
     #   nabla-autograd
-packaging==26.3
+packaging==26.4
     # via
     #   matplotlib
     #   pytest
