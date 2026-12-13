@@ -224,6 +224,13 @@ class Trainer:
 
             # ---- 2. forward: build a fresh graph for this batch --------
             loss, predicted = self._forward_and_loss(batch_x, batch_y)
+            loss_value = _scalar(loss)
+            if not math.isfinite(loss_value):
+                raise RuntimeError(
+                    f"loss became {loss_value} before backward at step "
+                    f"{self.optimizer.step_count + 1}. Almost always a learning "
+                    "rate that is too high -- try lowering it or enabling grad_clip."
+                )
 
             # ---- 3. backward: reverse-mode autodiff -------------------
             loss.backward()
@@ -233,25 +240,22 @@ class Trainer:
                 last_grad_norm = self.optimizer.clip_grad_norm(self.grad_clip)
             else:
                 last_grad_norm = self.optimizer.gradient_norm()
+            if not math.isfinite(last_grad_norm):
+                raise RuntimeError(
+                    f"gradient norm became {last_grad_norm} before update at step "
+                    f"{self.optimizer.step_count + 1}; parameters were not updated."
+                )
 
             # ---- 4. update the parameters -----------------------------
             self.optimizer.step()
 
             # ---- bookkeeping ------------------------------------------
             n = len(batch_x)
-            loss_value = _scalar(loss)
             loss_meter.update(loss_value, n)
             seen += n
             if self.metric == "accuracy":
                 correct += sum(
                     int(p == int(t)) for p, t in zip(predicted, batch_y)
-                )
-
-            if not math.isfinite(loss_value):
-                raise RuntimeError(
-                    f"loss became {loss_value} at step {self.optimizer.step_count}. "
-                    "Almost always a learning rate that is too high -- try "
-                    "lowering it or enabling grad_clip."
                 )
 
         acc = correct / seen if (self.metric == "accuracy" and seen) else None

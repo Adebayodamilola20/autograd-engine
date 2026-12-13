@@ -11,6 +11,9 @@ broadcasting, matmul, and reductions.
 
 from __future__ import annotations
 
+import gc
+import weakref
+
 import numpy as np
 import pytest
 
@@ -497,6 +500,74 @@ class TestBackward:
         x = Tensor([[2.0]])
         ((x * 3.0) + (x * 5.0)).sum().backward()
         assert x.grad.item() == pytest.approx(8.0)
+
+
+# ======================================================================
+# MEMORY: a dropped graph must fall to refcounting, not to the collector
+# ======================================================================
+
+
+class TestGraphLifetime:
+    """Dropping the loss has to free the graph immediately, with no ``gc``.
+
+    Every op's backward rule used to close over its own output, so each node
+    and its closure referenced each other. Because the graph is connected,
+    that made the whole thing one island of reference cycles: dropping the
+    last handle on the loss freed nothing, and the memory survived until the
+    cycle collector happened to run. Invisible at MNIST scale; with
+    conv-sized buffers it was ~50 MB per training step until OOM.
+
+    The fix is structural, so the assertion is structural too: turn the
+    cycle collector **off**, drop the loss, and require the weakref to be
+    dead. With a cycle present this cannot pass however long you wait --
+    refcounting never reaches zero inside an island.
+    """
+
+    @staticmethod
+    def _build_loss():
+        """A loss whose graph spans matmul, broadcast, relu, mul and exp."""
+        x = Tensor([[1.0, 2.0], [3.0, 4.0]])
+        w = Tensor([[0.5], [-0.5]])
+        b = Tensor([0.25])
+        h = ((x @ w) + b).relu()
+        return (h * h).sum() + x.exp().sum()
+
+    def test_dropping_the_loss_frees_the_graph_without_the_collector(self):
+        was_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            loss = self._build_loss()
+            ref = weakref.ref(loss)
+            assert ref() is loss  # the weakref itself works
+            del loss
+            assert ref() is None, (
+                "the graph outlived the loss, so a reference cycle is holding "
+                "it: refcounting cannot free an island, and the graph only "
+                "dies when the cycle collector runs -- the ~50 MB/step leak "
+                "this test exists to prevent"
+            )
+        finally:
+            if was_enabled:
+                gc.enable()
+
+    def test_no_backward_closure_holds_its_own_output(self):
+        """The structural property the fix rests on, checked directly.
+
+        ``_prev`` always points from a node to its parents, so a topological
+        check alone would pass even with the cycle present -- the cycle lives
+        in the *closures*. So look at what each closure actually captured:
+        if a rule mentions its own output (as every rule used to, to read
+        ``out.grad``), that node appears in its own cell contents.
+        """
+        loss = self._build_loss()
+        for node in topological_sort(loss):
+            cells = node._backward.__closure__ or ()
+            held = [cell.cell_contents for cell in cells]
+            assert not any(held_item is node for held_item in held), (
+                f"the {node._op or 'leaf'} backward closure captures its own "
+                "output, which turns the graph into a reference cycle that "
+                "refcounting cannot free"
+            )
 
 
 # ======================================================================

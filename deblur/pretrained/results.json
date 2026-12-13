@@ -1,0 +1,482 @@
+{
+  "noise": 0.01,
+  "border": 8,
+  "per_sigma": {
+    "1.0": {
+      "mean": {
+        "blurry_psnr": 28.212167892410125,
+        "wiener_psnr": 29.688329257772327,
+        "nabla_psnr": 29.134502797013724,
+        "blurry_ssim": 0.8365456642526684,
+        "wiener_ssim": 0.7991735767951317,
+        "nabla_ssim": 0.8528773161955802,
+        "mean_sigma": 0.045489119161055906
+      },
+      "images": [
+        {
+          "image": "cameraman",
+          "blurry_psnr": 25.65133804233597,
+          "wiener_psnr": 27.977730927259493,
+          "nabla_psnr": 28.09414322741211,
+          "blurry_ssim": 0.8121469928570865,
+          "wiener_ssim": 0.76094840346067,
+          "nabla_ssim": 0.8565239081043085,
+          "mean_sigma": 0.03625989754045346
+        },
+        {
+          "image": "house",
+          "blurry_psnr": 31.37743180357946,
+          "wiener_psnr": 31.338563580218906,
+          "nabla_psnr": 31.183216718507065,
+          "blurry_ssim": 0.8409910274980122,
+          "wiener_ssim": 0.7625220270796649,
+          "nabla_ssim": 0.8456482600025411,
+          "mean_sigma": 0.037697872022509855
+        },
+        {
+          "image": "peppers",
+          "blurry_psnr": 29.585586173706844,
+          "wiener_psnr": 30.40019841623099,
+          "nabla_psnr": 29.84228265992844,
+          "blurry_ssim": 0.8736619087397777,
+          "wiener_ssim": 0.8142275599939512,
+          "nabla_ssim": 0.8638684049040679,
+          "mean_sigma": 0.0449601010957826
+        },
+        {
+          "image": "starfish",
+          "blurry_psnr": 27.586945581326013,
+          "wiener_psnr": 30.09508755466433,
+          "nabla_psnr": 28.926080386007644,
+          "blurry_ssim": 0.8626627583251941,
+          "wiener_ssim": 0.8697712916298926,
+          "nabla_ssim": 0.886203507844751,
+          "mean_sigma": 0.05796663415322326
+        },
+        {
+          "image": "monarch",
+          "blurry_psnr": 26.8299782529945,
+          "wiener_psnr": 29.87482763680172,
+          "nabla_psnr": 29.540367871978653,
+          "blurry_ssim": 0.8823436102119826,
+          "wiener_ssim": 0.8564920306269966,
+          "nabla_ssim": 0.897832880392111,
+          "mean_sigma": 0.047593763284574084
+        },
+        {
+          "image": "airplane",
+          "blurry_psnr": 26.359986432971468,
+          "wiener_psnr": 28.202004343143216,
+          "nabla_psnr": 28.21604224614189,
+          "blurry_ssim": 0.8301693726152379,
+          "wiener_ssim": 0.7908843462370606,
+          "nabla_ssim": 0.8639347531898816,
+          "mean_sigma": 0.04451337047077105
+        },
+        {
+          "image": "parrot",
+          "blurry_psnr": 25.58334161791713,
+          "wiener_psnr": 28.44332584865198,
+          "nabla_psnr": 27.83982809060918,
+          "blurry_ssim": 0.8412706700294743,
+          "wiener_ssim": 0.8052426238132001,
+          "nabla_ssim": 0.8665225536527946,
+          "mean_sigma": 0.043424728197048755
+        },
+        {
+          "image": "lena",
+          "blurry_psnr": 32.24803187293827,
+          "wiener_psnr": 31.679765893020715,
+          "nabla_psnr": 31.3116939821025,
+          "blurry_ssim": 0.8650819495659764,
+          "wiener_ssim": 0.7835252900438522,
+          "nabla_ssim": 0.8545096960346805,
+          "mean_sigma": 0.04030844050388887
+        },
+        {
+          "image": "barbara",
+          "blurry_psnr": 25.217923521665213,
+          "wiener_psnr": 27.019026834643356,
+          "nabla_psnr": 25.443052480918425,
+          "blurry_ssim": 0.758893148205828,
+          "wiener_ssim": 0.7264540363356253,
+          "nabla_ssim": 0.7752082024625098,
+          "mean_sigma": 0.04430064006356416
+        },
+        {
+          "image": "boat",
+          "blurry_psnr": 29.108510866096957,
+          "wiener_psnr": 30.16574080599186,
+          "nabla_psnr": 29.582949180534385,
+          "blurry_ssim": 0.8125291610259227,
+          "wiener_ssim": 0.7898055293833997,
+          "nabla_ssim": 0.8298436970228039,
+          "mean_sigma": 0.048849576348116874
+        },
+        {
+          "image": "man",
+          "blurry_psnr": 30.058748503069012,
+          "wiener_psnr": 30.683673818917626,
+          "nabla_psnr": 30.074708028259856,
+          "blurry_ssim": 0.8396331672749643,
+          "wiener_ssim": 0.8094410823487379,
+          "nabla_ssim": 0.8503993314668375,
+          "mean_sigma": 0.04873448960788303
+        },
+        {
+          "image": "couple",
+          "blurry_psnr": 28.938192040320708,
+          "wiener_psnr": 30.380005433723802,
+          "nabla_psnr": 29.5596686917645,
+          "blurry_ssim": 0.8191642046825653,
+          "wiener_ssim": 0.8207687005885284,
+          "nabla_ssim": 0.8440325992696736,
+          "mean_sigma": 0.05125991664485489
+        }
+      ]
+    },
+    "1.6": {
+      "mean": {
+        "blurry_psnr": 25.388434653782458,
+        "wiener_psnr": 27.78890128463954,
+        "nabla_psnr": 27.900961277414382,
+        "blurry_ssim": 0.741926632956354,
+        "wiener_ssim": 0.7783266328608732,
+        "nabla_ssim": 0.8091654411749984,
+        "mean_sigma": 0.04602359220705282
+      },
+      "images": [
+        {
+          "image": "cameraman",
+          "blurry_psnr": 23.128837079180915,
+          "wiener_psnr": 25.33754801465448,
+          "nabla_psnr": 25.549130140574363,
+          "blurry_ssim": 0.7182760142992957,
+          "wiener_ssim": 0.7345569466325825,
+          "nabla_ssim": 0.7964064243973361,
+          "mean_sigma": 0.0362287294125886
+        },
+        {
+          "image": "house",
+          "blurry_psnr": 28.246590626231168,
+          "wiener_psnr": 30.531357252965456,
+          "nabla_psnr": 31.27279835782364,
+          "blurry_ssim": 0.7746412418905738,
+          "wiener_ssim": 0.8028135915014258,
+          "nabla_ssim": 0.8187647917238964,
+          "mean_sigma": 0.03825363985760547
+        },
+        {
+          "image": "peppers",
+          "blurry_psnr": 26.61743608403972,
+          "wiener_psnr": 29.19210673103716,
+          "nabla_psnr": 29.354404275077357,
+          "blurry_ssim": 0.8033847419877279,
+          "wiener_ssim": 0.8149547000449427,
+          "nabla_ssim": 0.8468886434740126,
+          "mean_sigma": 0.04609770232396369
+        },
+        {
+          "image": "starfish",
+          "blurry_psnr": 24.394696325549795,
+          "wiener_psnr": 27.40557452143975,
+          "nabla_psnr": 27.550285408058386,
+          "blurry_ssim": 0.7455270572353982,
+          "wiener_ssim": 0.8277935502478623,
+          "nabla_ssim": 0.8449706041216086,
+          "mean_sigma": 0.06428028462516329
+        },
+        {
+          "image": "monarch",
+          "blurry_psnr": 23.336136758834357,
+          "wiener_psnr": 26.975586592923957,
+          "nabla_psnr": 27.727452791733178,
+          "blurry_ssim": 0.7835649516597023,
+          "wiener_ssim": 0.8343023079799053,
+          "nabla_ssim": 0.868477496635283,
+          "mean_sigma": 0.05340093714562693
+        },
+        {
+          "image": "airplane",
+          "blurry_psnr": 23.708882351051102,
+          "wiener_psnr": 26.08864187493753,
+          "nabla_psnr": 26.347528514015774,
+          "blurry_ssim": 0.7322109427934985,
+          "wiener_ssim": 0.7662073056053681,
+          "nabla_ssim": 0.8179554957492966,
+          "mean_sigma": 0.04696916089352537
+        },
+        {
+          "image": "parrot",
+          "blurry_psnr": 22.458463413244058,
+          "wiener_psnr": 25.85823979715812,
+          "nabla_psnr": 24.981216061962815,
+          "blurry_ssim": 0.746420570935737,
+          "wiener_ssim": 0.7354187673051348,
+          "nabla_ssim": 0.8135486904695889,
+          "mean_sigma": 0.04467085255923271
+        },
+        {
+          "image": "lena",
+          "blurry_psnr": 29.211484234699853,
+          "wiener_psnr": 31.359458765184947,
+          "nabla_psnr": 31.418671464156635,
+          "blurry_ssim": 0.8000698358872396,
+          "wiener_ssim": 0.8330863872636274,
+          "nabla_ssim": 0.8344177440469382,
+          "mean_sigma": 0.03839757766035985
+        },
+        {
+          "image": "barbara",
+          "blurry_psnr": 23.71054692214325,
+          "wiener_psnr": 24.268313834027467,
+          "nabla_psnr": 24.146216611890353,
+          "blurry_ssim": 0.6574991354527484,
+          "wiener_ssim": 0.675214476885238,
+          "nabla_ssim": 0.6910889379325277,
+          "mean_sigma": 0.04189047683677231
+        },
+        {
+          "image": "boat",
+          "blurry_psnr": 26.318724707801984,
+          "wiener_psnr": 28.660079484577352,
+          "nabla_psnr": 28.728107011939645,
+          "blurry_ssim": 0.7081541453440531,
+          "wiener_ssim": 0.7624708583216926,
+          "nabla_ssim": 0.7877183213745572,
+          "mean_sigma": 0.04654207629460017
+        },
+        {
+          "image": "man",
+          "blurry_psnr": 27.405243190628568,
+          "wiener_psnr": 29.35797925172107,
+          "nabla_psnr": 29.528146061753677,
+          "blurry_ssim": 0.7384743852916517,
+          "wiener_ssim": 0.7826884813026824,
+          "nabla_ssim": 0.8074464969234133,
+          "mean_sigma": 0.04620264657881379
+        },
+        {
+          "image": "couple",
+          "blurry_psnr": 26.124174151984725,
+          "wiener_psnr": 28.43192929504722,
+          "nabla_psnr": 28.207578629986735,
+          "blurry_ssim": 0.6948965726986227,
+          "wiener_ssim": 0.7704122212400176,
+          "nabla_ssim": 0.7823016472515215,
+          "mean_sigma": 0.04934902229638169
+        }
+      ]
+    },
+    "2.2": {
+      "mean": {
+        "blurry_psnr": 23.804149832031346,
+        "wiener_psnr": 26.37642160722586,
+        "nabla_psnr": 26.025865183449564,
+        "blurry_ssim": 0.6720026389291597,
+        "wiener_ssim": 0.7301168900736665,
+        "nabla_ssim": 0.7426714403541022,
+        "mean_sigma": 0.04282881126668745
+      },
+      "images": [
+        {
+          "image": "cameraman",
+          "blurry_psnr": 21.812173997272758,
+          "wiener_psnr": 23.893786954084014,
+          "nabla_psnr": 23.691395593817205,
+          "blurry_ssim": 0.6556337075816799,
+          "wiener_ssim": 0.6420169247971742,
+          "nabla_ssim": 0.7276728023021796,
+          "mean_sigma": 0.03519653840719469
+        },
+        {
+          "image": "house",
+          "blurry_psnr": 26.27595951313577,
+          "wiener_psnr": 29.49579906833975,
+          "nabla_psnr": 29.35552330674704,
+          "blurry_ssim": 0.7221734543110576,
+          "wiener_ssim": 0.7783687918712192,
+          "nabla_ssim": 0.7779185452055959,
+          "mean_sigma": 0.03599052885862303
+        },
+        {
+          "image": "peppers",
+          "blurry_psnr": 24.772009564336784,
+          "wiener_psnr": 27.80380069183032,
+          "nabla_psnr": 27.410641729207725,
+          "blurry_ssim": 0.7407265289171188,
+          "wiener_ssim": 0.7898396672454555,
+          "nabla_ssim": 0.7982013553656622,
+          "mean_sigma": 0.043970400012150336
+        },
+        {
+          "image": "starfish",
+          "blurry_psnr": 22.683428645789448,
+          "wiener_psnr": 25.55418692532633,
+          "nabla_psnr": 25.241331042891815,
+          "blurry_ssim": 0.6515378640341475,
+          "wiener_ssim": 0.7630529697139594,
+          "nabla_ssim": 0.7545466396273279,
+          "mean_sigma": 0.05939984542784351
+        },
+        {
+          "image": "monarch",
+          "blurry_psnr": 21.310960647826743,
+          "wiener_psnr": 25.110042286544076,
+          "nabla_psnr": 24.934936833719004,
+          "blurry_ssim": 0.6969553106736387,
+          "wiener_ssim": 0.7635977374754809,
+          "nabla_ssim": 0.8061930180017591,
+          "mean_sigma": 0.0554269110948206
+        },
+        {
+          "image": "airplane",
+          "blurry_psnr": 22.26625531371642,
+          "wiener_psnr": 24.618609020545428,
+          "nabla_psnr": 24.35583445786326,
+          "blurry_ssim": 0.6614346435454178,
+          "wiener_ssim": 0.6819565478908044,
+          "nabla_ssim": 0.7452346357458242,
+          "mean_sigma": 0.043491559495763575
+        },
+        {
+          "image": "parrot",
+          "blurry_psnr": 20.668864925314946,
+          "wiener_psnr": 24.024938063361535,
+          "nabla_psnr": 22.825105636437826,
+          "blurry_ssim": 0.6745290068564699,
+          "wiener_ssim": 0.7033574240269246,
+          "nabla_ssim": 0.7462192056640955,
+          "mean_sigma": 0.04366112964465994
+        },
+        {
+          "image": "lena",
+          "blurry_psnr": 27.407699835538033,
+          "wiener_psnr": 30.05902110053048,
+          "nabla_psnr": 29.751342290585754,
+          "blurry_ssim": 0.7486796431719451,
+          "wiener_ssim": 0.8046491827179181,
+          "nabla_ssim": 0.7896379399500927,
+          "mean_sigma": 0.03507661995398496
+        },
+        {
+          "image": "barbara",
+          "blurry_psnr": 23.099334524684856,
+          "wiener_psnr": 23.830638540788975,
+          "nabla_psnr": 23.699551325758254,
+          "blurry_ssim": 0.6082695041731723,
+          "wiener_ssim": 0.6595145923127439,
+          "nabla_ssim": 0.6434900169684054,
+          "mean_sigma": 0.038032767063764766
+        },
+        {
+          "image": "boat",
+          "blurry_psnr": 24.783138620359864,
+          "wiener_psnr": 27.181788529046994,
+          "nabla_psnr": 26.787933074930056,
+          "blurry_ssim": 0.6307528279358803,
+          "wiener_ssim": 0.7112903582722336,
+          "nabla_ssim": 0.7048189919425238,
+          "mean_sigma": 0.04053841830400801
+        },
+        {
+          "image": "man",
+          "blurry_psnr": 25.909148571948727,
+          "wiener_psnr": 28.088322332660628,
+          "nabla_psnr": 27.87694747850139,
+          "blurry_ssim": 0.6653702618089805,
+          "wiener_ssim": 0.757000133891225,
+          "nabla_ssim": 0.7319941919988883,
+          "mean_sigma": 0.040390472285327696
+        },
+        {
+          "image": "couple",
+          "blurry_psnr": 24.660823824451832,
+          "wiener_psnr": 26.85612577365175,
+          "nabla_psnr": 26.37983943093541,
+          "blurry_ssim": 0.6079689141404072,
+          "wiener_ssim": 0.7067583506688593,
+          "nabla_ssim": 0.6861299414768702,
+          "mean_sigma": 0.04277054465210823
+        }
+      ]
+    }
+  },
+  "calibration": {
+    "pearson_abs_err_vs_sigma": 0.38921570635886016,
+    "coverage_1sigma": 0.8125189802115987,
+    "coverage_2sigma": 0.9586317104231975,
+    "worst10pct_errors_caught_by_top10pct_sigma": 0.3303658894984326,
+    "deciles": [
+      {
+        "mean_predicted_sigma": 0.013520007061512643,
+        "rms_actual_error": 0.017469676110070012
+      },
+      {
+        "mean_predicted_sigma": 0.01895085864776459,
+        "rms_actual_error": 0.02331466948489105
+      },
+      {
+        "mean_predicted_sigma": 0.0240529234038238,
+        "rms_actual_error": 0.028441619495671647
+      },
+      {
+        "mean_predicted_sigma": 0.029434930498554966,
+        "rms_actual_error": 0.03353572320867374
+      },
+      {
+        "mean_predicted_sigma": 0.03536535330589288,
+        "rms_actual_error": 0.038047431967221816
+      },
+      {
+        "mean_predicted_sigma": 0.041979320946583396,
+        "rms_actual_error": 0.04038069602767079
+      },
+      {
+        "mean_predicted_sigma": 0.04948400639047653,
+        "rms_actual_error": 0.04317581620228661
+      },
+      {
+        "mean_predicted_sigma": 0.05838423083348795,
+        "rms_actual_error": 0.04827756129270556
+      },
+      {
+        "mean_predicted_sigma": 0.07044996478494442,
+        "rms_actual_error": 0.05598183269394503
+      },
+      {
+        "mean_predicted_sigma": 0.09885273189260649,
+        "rms_actual_error": 0.07400916049973183
+      }
+    ]
+  },
+  "out_of_distribution": {
+    "motion": [
+      {
+        "blurry_psnr": 24.044479575058556,
+        "nabla_psnr": 23.266751122377617,
+        "wiener_psnr": 26.57846785359918,
+        "mean_sigma": 0.04411085038821433,
+        "length": 9,
+        "angle": 0.0
+      },
+      {
+        "blurry_psnr": 23.641967327684252,
+        "nabla_psnr": 22.912641914962848,
+        "wiener_psnr": 26.49107031673313,
+        "mean_sigma": 0.04381625432103884,
+        "length": 9,
+        "angle": 45.0
+      },
+      {
+        "blurry_psnr": 22.887845017324747,
+        "nabla_psnr": 22.229396142925825,
+        "wiener_psnr": 25.7588427018358,
+        "mean_sigma": 0.04170192657465213,
+        "length": 13,
+        "angle": 90.0
+      }
+    ],
+    "in_dist_mean_sigma_1.6": 0.04602359220705282
+  }
+}

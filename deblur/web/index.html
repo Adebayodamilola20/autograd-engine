@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nabla deblur</title>
+<style>
+  /* Same palette as web/static/style.css, so the two demos read as one project. */
+  :root {
+    --bg:#0b1120; --surface:#0f172a; --surface-2:#172033; --border:#263248;
+    --border-lit:#3b4a66; --fg:#f1f5f9; --fg-muted:#94a3b8; --fg-dim:#64748b;
+    --accent:#22c55e; --accent-dim:#16a34a; --accent-glow:rgba(34,197,94,.16);
+    --warn:#fbbf24; --r-sm:6px; --r-md:10px; --r-lg:14px;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --t:180ms cubic-bezier(.4,0,.2,1);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  h1{font-size:1.6rem;margin:0;font-weight:650}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--fg-muted);margin:0 0 24px;max-width:70ch}
+  .pill{font:12px var(--mono);color:var(--fg-dim);border:1px solid var(--border);border-radius:999px;padding:2px 10px}
+
+  .drop{border:1.5px dashed var(--border-lit);border-radius:var(--r-lg);background:var(--surface);
+        padding:40px 16px;text-align:center;cursor:pointer;transition:var(--t)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-glow)}
+  .drop:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .drop strong{display:block;font-size:1.1rem;margin-bottom:4px}
+  .drop small{color:var(--fg-dim)}
+  .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 0;color:var(--fg-muted);font-size:14px}
+  select,button{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--border);
+        border-radius:var(--r-sm);padding:6px 12px;cursor:pointer}
+  button.primary{background:var(--accent);color:#04140a;border-color:var(--accent);font-weight:600}
+  button:hover{border-color:var(--border-lit)} button.primary:hover{background:var(--accent-dim)}
+  button:disabled{opacity:.5;cursor:default}
+
+  .status{margin:20px 0 0;color:var(--fg-muted);min-height:1.6em;display:flex;align-items:center;gap:10px}
+  .spin{width:16px;height:16px;border:2px solid var(--border-lit);border-top-color:var(--accent);
+        border-radius:50%;animation:s .8s linear infinite;display:none}
+  .busy .spin{display:inline-block}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .err{color:#f87171}
+
+  #result{display:none;margin-top:28px}
+  .grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;align-self:start}
+  .card h2{font-size:.95rem;margin:0 0 10px;color:var(--fg-muted);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+
+  /* before/after: the restored image is clipped to the right of the handle */
+  /* Shown at native size, never upscaled: stretching a small photo would make
+     the result look softer than it is, on a page whose job is judging sharpness. */
+  .stage{display:flex;justify-content:center;background:#060a14;border-radius:var(--r-md)}
+  .compare{position:relative;user-select:none;touch-action:none;border-radius:var(--r-md);overflow:hidden;
+           background:#000;cursor:ew-resize;display:inline-block;max-width:100%}
+  .compare img{display:block;max-width:100%;height:auto}
+  .compare .after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x,50%))}
+  .compare .overlay{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:0;transition:opacity var(--t);
+           clip-path:inset(0 0 0 var(--x,50%))}
+  .compare.show-overlay .overlay{opacity:.75}
+  .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--accent);transform:translateX(-1px)}
+  .handle::after{content:"";position:absolute;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;
+           border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-glow)}
+  .tag{position:absolute;top:10px;font:12px var(--mono);background:rgba(11,17,32,.8);padding:2px 8px;border-radius:var(--r-sm)}
+  .tag.l{left:10px}.tag.r{right:10px;color:var(--accent)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14px;color:var(--fg-muted)}
+  label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
+
+  .conf img{width:100%;border-radius:var(--r-md);display:block}
+  .ramp{height:8px;border-radius:4px;margin:10px 0 4px;background:linear-gradient(90deg,rgb(0,0,5),rgb(64,10,107),rgb(140,28,128),rgb(217,77,77),rgb(250,166,10),rgb(252,252,163))}
+  .ramp-l{display:flex;justify-content:space-between;font-size:12px;color:var(--fg-dim)}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0;font-size:14px}
+  dt{color:var(--fg-dim)} dd{margin:0;font-family:var(--mono)}
+  .note{margin-top:20px;padding:14px 16px;border-left:3px solid var(--warn);background:var(--surface);
+        border-radius:0 var(--r-md) var(--r-md) 0;color:var(--fg-muted);font-size:14px}
+  .note strong{color:var(--fg)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>∇ nabla <span>deblur</span></h1>
+    <span class="pill" id="meta">loading model…</span>
+  </header>
+  <p class="sub">Drop in a blurry photo. You get the model's best sharpened version, and a map of
+    <em>where it's guessing</em>. Every pixel comes from nabla's own engine, running on this machine.</p>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an image to deblur">
+    <strong>Drop a photo here</strong>
+    <small>or click to choose · or paste with ⌘V · JPG or PNG, up to 25 MB</small>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+  <div class="controls">
+    <label for="size">Working size</label>
+    <select id="size">
+      <option value="512">512px · fastest</option>
+      <option value="768" selected>768px · balanced</option>
+      <option value="1024">1024px · sharper, ~15 s</option>
+      <option value="1536">1536px · slow, ~35 s</option>
+    </select>
+    <button id="again" disabled>Run again</button>
+  </div>
+  <div class="status" id="status"><span class="spin"></span><span id="msg"></span></div>
+
+  <section id="result">
+    <div class="grid">
+      <div class="card">
+        <h2><span>Before / after</span><span>drag the handle</span></h2>
+        <div class="stage"><div class="compare" id="compare">
+          <img id="before" alt="original">
+          <img id="after" class="after" alt="sharpened by nabla">
+          <img id="overlay" class="overlay" alt="">
+          <div class="handle" aria-hidden="true"></div>
+          <span class="tag l">original</span><span class="tag r">nabla</span>
+        </div></div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="showov"> highlight guessed regions on the result</label>
+          <span style="flex:1"></span>
+          <button class="primary" id="dl">Download sharpened</button>
+        </div>
+      </div>
+      <div class="card conf">
+        <h2><span>Where it's guessing</span></h2>
+        <img id="conf" alt="per-pixel predicted error">
+        <div class="ramp"></div>
+        <div class="ramp-l"><span>confident</span><span>invented detail</span></div>
+        <dl>
+          <dt>size</dt><dd id="s-size"></dd>
+          <dt>time</dt><dd id="s-time"></dd>
+          <dt>flagged</dt><dd id="s-flag"></dd>
+          <dt>mean σ</dt><dd id="s-sig"></dd>
+        </dl>
+      </div>
+    </div>
+    <div class="note">
+      <strong>What this can and can't do.</strong> It was trained on out-of-focus blur. On that kind of
+      blur it sharpens well and the map above is a fair guide to which details were recovered and which
+      were invented. On <strong>motion blur or camera shake</strong> it can make things slightly worse,
+      and the map <strong>will not warn you</strong> (measured; see <code>deblur/README.md</code>).
+      Bright regions are guesses, never the original detail.
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let lastFile = null, lastName = "image";
+
+fetch("/api/info").then(r => r.json()).then(i => {
+  $("meta").textContent = `${i.parameters.toLocaleString()} params · ${i.depth} conv layers · CPU NumPy`;
+}).catch(() => { $("meta").textContent = "model info unavailable"; });
+
+function status(text, busy = false, err = false) {
+  $("status").classList.toggle("busy", busy);
+  $("msg").textContent = text;
+  $("msg").className = err ? "err" : "";
+}
+
+async function run(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { status("That isn't an image file.", false, true); return; }
+  lastFile = file; lastName = (file.name || "image").replace(/\.[^.]+$/, "");
+  $("again").disabled = true;
+  const side = $("size").value;
+  status(`Sharpening at ${side}px on your CPU…`, true);
+  const t0 = performance.now();
+  try {
+    const res = await fetch(`/api/restore?max_side=${side}`, {
+      method: "POST", headers: {"Content-Type": file.type || "application/octet-stream"}, body: file,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `server error ${res.status}`);
+    show(data);
+    status(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
+  } catch (e) {
+    status(e.message, false, true);
+  } finally {
+    $("again").disabled = false;
+  }
+}
+
+function show(d) {
+  $("before").src = d.input; $("after").src = d.restored;
+  $("overlay").src = d.confidence; $("conf").src = d.confidence;
+  $("s-size").textContent = `${d.width} × ${d.height}`;
+  $("s-time").textContent = `${d.seconds.toFixed(1)} s model time`;
+  $("s-flag").textContent = `${(d.flagged_fraction * 100).toFixed(1)}% of pixels`;
+  $("s-sig").textContent = `${(d.mean_sigma * 255).toFixed(1)} / 255 grey levels`;
+  $("result").style.display = "block";
+  setX(50);
+}
+
+// before/after slider
+const cmp = $("compare");
+function setX(pct) { cmp.style.setProperty("--x", Math.max(0, Math.min(100, pct)) + "%"); }
+function fromEvent(e) { const r = cmp.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); }
+let dragging = false;
+cmp.addEventListener("pointerdown", e => { dragging = true; cmp.setPointerCapture(e.pointerId); fromEvent(e); });
+cmp.addEventListener("pointermove", e => { if (dragging) fromEvent(e); });
+cmp.addEventListener("pointerup", () => { dragging = false; });
+$("showov").addEventListener("change", e => cmp.classList.toggle("show-overlay", e.target.checked));
+
+// input: click, drag-drop, paste
+const drop = $("drop");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", e => run(e.target.files[0]));
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => run(e.dataTransfer.files[0]));
+window.addEventListener("paste", e => {
+  const item = [...e.clipboardData.items].find(i => i.type.startsWith("image/"));
+  if (item) run(item.getAsFile());
+});
+$("again").addEventListener("click", () => run(lastFile));
+
+$("dl").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = $("after").src; a.download = `${lastName}_sharpened.png`; a.click();
+});
+</script>
+</body>
+</html>

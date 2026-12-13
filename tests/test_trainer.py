@@ -190,6 +190,53 @@ def test_exploding_loss_raises_a_helpful_error():
         trainer.fit(DataLoader(blobs(), batch_size=10, seed=0), epochs=5)
 
 
+def test_non_finite_loss_stops_before_backward_and_the_update():
+    """The loss guard fires *before* ``backward()``, so the weights survive.
+
+    Checking after the update -- which is where this used to live -- reports the
+    same error but only once ``nan`` has already been written into the model,
+    so the run that reported the problem had also destroyed the thing you would
+    have inspected. Poisoning a weight forces a ``nan`` loss on step one, which
+    makes the ordering observable: if the guard runs late, ``step()`` turns
+    every ``inf`` into ``nan`` and the weights differ from what we set.
+    """
+    model = MLP(2, [4], 2, activation="relu", seed=0)
+    trainer = Trainer(model, SGD(model.parameters(), lr=0.1), softmax_cross_entropy, verbose=False)
+    for p in model.parameters():
+        p.data = float("inf")
+    before = [p.data for p in model.parameters()]
+
+    with pytest.raises(RuntimeError) as excinfo:
+        trainer.fit(DataLoader(blobs(), batch_size=10, seed=0), epochs=1)
+
+    after = [p.data for p in model.parameters()]
+    assert "before backward" in str(excinfo.value)
+    assert before == after, (
+        "the guard fired after optimizer.step() had already poisoned the weights"
+    )
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_non_finite_gradient_norm_stops_before_the_update(bad):
+    """The mirror image of the loss guard: fine loss, unusable gradients.
+
+    A ``nan`` gradient norm means the update would be garbage even though the
+    loss still printed a number, so the step is abandoned with the parameters
+    untouched.
+    """
+    model = MLP(2, [4], 2, activation="relu", seed=0)
+    optimizer = SGD(model.parameters(), lr=0.1)
+    trainer = Trainer(model, optimizer, softmax_cross_entropy, verbose=False)
+    before = [p.data for p in model.parameters()]
+    optimizer.gradient_norm = lambda: bad  # type: ignore[method-assign]
+
+    with pytest.raises(RuntimeError, match="parameters were not updated"):
+        trainer.fit(DataLoader(blobs(), batch_size=10, seed=0), epochs=1)
+
+    after = [p.data for p in model.parameters()]
+    assert before == after
+
+
 # ---------------------------------------------------------------- inspection
 
 

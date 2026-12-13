@@ -1583,6 +1583,10 @@ dependencies = [
 bench = [
     { name = "torch" },
 ]
+deblur = [
+    { name = "pillow", version = "12.3.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "pillow", version = "13.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+]
 dev = [
     { name = "mypy" },
     { name = "pytest" },
@@ -1598,11 +1602,12 @@ requires-dist = [
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.7" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "numpy", specifier = ">=1.24" },
+    { name = "pillow", marker = "extra == 'deblur'", specifier = ">=10.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.4" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.1" },
     { name = "torch", marker = "extra == 'bench'", specifier = ">=2.0" },
 ]
-provides-extras = ["viz", "dev", "bench"]
+provides-extras = ["viz", "dev", "bench", "deblur"]
 
 [[package]]
 name = "networkx"

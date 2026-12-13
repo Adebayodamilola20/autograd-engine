@@ -18,6 +18,7 @@ nabla = "nabla.cli.main:main"
 viz = ["matplotlib>=3.7"]
 dev = ["pytest>=7.4", "pytest-cov>=4.1", "mypy>=1.10"]
 bench = ["torch>=2.0"]
+deblur = ["pillow>=10.0"]
 
 [tool.setuptools.packages.find]
 include = ["nabla*"]

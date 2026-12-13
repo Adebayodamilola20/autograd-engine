@@ -89,6 +89,22 @@ history = trainer.fit(
 )
 ```
 
+**Schedules.** The callable receives `(epoch, current_lr)` at the start of
+every epoch. `nabla.optim.schedules` ships the common ones (`cosine`,
+`step_decay`, `exponential`, `warmup`, `constant`), each computed from the
+epoch number alone, so resuming from a checkpoint replays exactly the rates a
+straight run would have had:
+
+```python
+from nabla.optim.schedules import cosine, warmup
+
+schedule = warmup(1e-3, epochs=3, after=cosine(1e-3, total_epochs=17))
+trainer.fit(..., lr_schedule=schedule)
+```
+
+The same schedules are one flag away from the training script:
+`python examples/train_mnist.py --lr-schedule cosine`.
+
 **Metrics.** Loss and accuracy on both sets, per epoch, plus wall-clock time and
 gradient norm. The gradient norm is the cheapest health check available: a value
 of ~0 means nothing is flowing, ~1e6 means the next step will overshoot badly.
