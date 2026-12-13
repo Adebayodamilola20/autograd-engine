@@ -152,15 +152,19 @@ that recovers a known blur kernel by gradient descent.
 ## A bug this found in the engine
 
 Training was OOM-killed at about 6 GB. Cause: every `Tensor` op's `_backward`
-closure references its own output node, so each step's graph is a **reference
-cycle** and is freed only by Python's cycle collector. That collector triggers
-on *object counts*, not bytes, and a conv node owns megabytes of im2col
-buffer. Memory grew from 1.7 GB to 3.1 GB over 30 steps; with `gc.collect()`
-after each step it holds flat at about 450 MB.
+closure referenced its own output node, so each step's graph was a **reference
+cycle** freed only by Python's cycle collector. That collector triggers on
+*object counts*, not bytes, and a conv node owns megabytes of im2col buffer.
+Memory grew from 1.7 GB to 3.1 GB over 30 steps; with `gc.collect()` after
+each step it held flat at about 450 MB.
 
-It never surfaced on MNIST because those arrays are small. `deblur/` works
-around it explicitly; the proper fix (a `weakref` to the output inside each
-closure, or clearing `_backward` after the sweep) belongs in `core/tensor.py`.
+It never surfaced on MNIST because those arrays are small. **This is now fixed
+in `core/tensor.py`.** Backward rules take the gradient as an argument rather
+than reaching for `out.grad`, so no closure holds its own output; the graph is
+a plain DAG, and dropping the loss frees every buffer by refcounting with no
+collector involved. The `gc.collect()` calls this forced into `deblur/` are
+gone, and `tests/test_tensor.py` proves the property with the cycle collector
+switched off.
 
 ## Honest limits
 

@@ -199,9 +199,9 @@ def spike(
     shifted = potential.data - threshold
     out = Tensor((shifted > 0.0).astype(np.float64), (potential,), "spike")
 
-    def _backward() -> None:
+    def _backward(grad: np.ndarray) -> None:
         potential.grad = potential.grad + (
-            surrogate_derivative(shifted, surrogate, sharpness) * out.grad
+            surrogate_derivative(shifted, surrogate, sharpness) * grad
         )
 
     out._backward = _backward

@@ -134,9 +134,9 @@ def conv2d(
     parents = (x, weight) if bias is None else (x, weight, bias)
     out = Tensor(np.ascontiguousarray(out_data), parents, "conv2d")
 
-    def _backward() -> None:
+    def _backward(grad: np.ndarray) -> None:
         # (N, C_out, Ho, Wo) -> (N*Ho*Wo, C_out): the same row order as cols
-        g = out.grad.transpose(0, 2, 3, 1).reshape(-1, c_out)
+        g = grad.transpose(0, 2, 3, 1).reshape(-1, c_out)
 
         # matmul rules, exactly as in Tensor.__matmul__
         weight.grad = weight.grad + (g.T @ cols).reshape(weight.shape)

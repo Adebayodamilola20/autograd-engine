@@ -37,8 +37,6 @@ sharpness is trained only by MSE and the confidence head only by NLL.
 
 from __future__ import annotations
 
-import gc
-
 import numpy as np
 
 from nabla.core.tensor import Tensor
@@ -112,10 +110,10 @@ def deblur_loss(
 def _forward_np(model: DeblurNet, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     mu, logvar = model(Tensor(x[None, None]))
     out = mu.data[0, 0].copy(), logvar.data[0, 0].copy()
-    # Free the graph now rather than whenever the cycle collector next runs
-    # (see the note in train.py): each tile's graph holds ~100 MB of im2col.
+    # Release this tile's graph before the next one is built: a tile's graph
+    # holds ~100 MB of im2col, and dropping the last reference now frees it
+    # by refcounting rather than whenever the cycle collector next ran.
     del mu, logvar
-    gc.collect()
     return out
 
 

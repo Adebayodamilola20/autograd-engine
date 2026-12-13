@@ -61,7 +61,7 @@ but because the graph must be small enough that Python is not the bottleneck.
 from __future__ import annotations
 
 from itertools import count
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -72,8 +72,47 @@ __all__ = ["Tensor"]
 ArrayLike = Any
 
 
-def _noop() -> None:
-    """Backward function for leaves."""
+def _noop(_grad: np.ndarray) -> None:
+    """Backward function for leaves: there is nowhere to push the gradient."""
+
+
+# ---------------------------------------------------------------------------
+# The shape of a backward closure -- and why it must stay this way
+# ---------------------------------------------------------------------------
+#
+# Every op below builds ``out`` and then hangs a closure on it:
+#
+#     out._backward = _backward
+#
+# The closure receives ``out``'s gradient as an *argument*. It must never
+# capture ``out`` itself. The reason is memory, and it is not a detail:
+#
+#     out._prev  -> parents            (child points down at its inputs)
+#     out._backward -> closure -> out  (child points back at itself)
+#
+# If the closure mentions ``out`` -- even only to read ``out.grad`` -- then
+# ``out`` and its closure reference each other, and because every node does
+# this the whole graph becomes one island of reference cycles. Dropping the
+# last handle on the loss then frees *nothing*: refcounting never reaches
+# zero anywhere, and the graph survives until the cycle collector happens to
+# run. At MNIST scale that is invisible. With conv-sized buffers it showed up
+# as ~50 MB per training step until the process ran out of memory.
+#
+# Passing the gradient in instead leaves every edge pointing the same way --
+# child to parent, parent to grandparent -- which makes the graph a plain
+# DAG. A DAG with no back edges is freed by refcounting the instant the loss
+# is dropped, with no collector involved. ``tests/test_tensor.py`` asserts
+# exactly that with the cycle collector switched off.
+#
+# Two things follow for anyone writing a new op here:
+#
+#   * take ``grad`` as a parameter, do not reach for ``out.grad``;
+#   * if the rule needs the output's *values* (``exp`` does), hoist them into
+#     a local first -- ``out_data = out.data`` -- so the closure holds the
+#     array rather than the node. An array never points back at its Tensor.
+#
+# Parents are safe to capture: ``out._prev`` already holds them, so the
+# closure adds no edge that did not exist.
 
 
 def _unbroadcast(grad: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
@@ -140,7 +179,20 @@ class Tensor:
     [4.0, 6.0]
     """
 
-    __slots__ = ("data", "grad", "label", "_prev", "_op", "_backward", "_id")
+    # ``__weakref__`` so a Tensor can be weakly referenced. That is what lets
+    # ``tests/test_tensor.py`` prove the graph is freed by refcounting alone:
+    # take a weakref to the loss, drop it, and see it die with the cycle
+    # collector switched off. It costs one pointer per node.
+    __slots__ = (
+        "data",
+        "grad",
+        "label",
+        "_prev",
+        "_op",
+        "_backward",
+        "_id",
+        "__weakref__",
+    )
 
     _counter = count()
 
@@ -177,7 +229,10 @@ class Tensor:
         self._prev: tuple["Tensor", ...] = tuple(_children)
         self._op: str = _op
         self.label: str = label
-        self._backward = _noop
+        # The backward rule for this node. It takes the gradient of *this*
+        # node as an argument rather than reading ``self.grad`` or holding a
+        # reference to this node -- see the note on closure shape above.
+        self._backward: Callable[[np.ndarray], None] = _noop
         self._id: int = next(Tensor._counter)
 
     # ------------------------------------------------------------------
@@ -261,9 +316,9 @@ class Tensor:
         other = self._coerce(other)
         out = Tensor(self.data + other.data, (self, other), "+")
 
-        def _backward() -> None:
-            self.grad = self.grad + _unbroadcast(out.grad, self.shape)
-            other.grad = other.grad + _unbroadcast(out.grad, other.shape)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + _unbroadcast(grad, self.shape)
+            other.grad = other.grad + _unbroadcast(grad, other.shape)
 
         out._backward = _backward
         return out
@@ -277,9 +332,9 @@ class Tensor:
         other = self._coerce(other)
         out = Tensor(self.data * other.data, (self, other), "*")
 
-        def _backward() -> None:
-            self.grad = self.grad + _unbroadcast(other.data * out.grad, self.shape)
-            other.grad = other.grad + _unbroadcast(self.data * out.grad, other.shape)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + _unbroadcast(other.data * grad, self.shape)
+            other.grad = other.grad + _unbroadcast(self.data * grad, other.shape)
 
         out._backward = _backward
         return out
@@ -305,8 +360,8 @@ class Tensor:
             )
         out = Tensor(self.data**n, (self,), f"**{n:g}")
 
-        def _backward() -> None:
-            self.grad = self.grad + n * self.data ** (n - 1.0) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + n * self.data ** (n - 1.0) * grad
 
         out._backward = _backward
         return out
@@ -384,9 +439,9 @@ class Tensor:
         other = self._coerce(other)
         out = Tensor(self.data @ other.data, (self, other), "@")
 
-        def _backward() -> None:
-            grad_self = out.grad @ np.swapaxes(other.data, -1, -2)
-            grad_other = np.swapaxes(self.data, -1, -2) @ out.grad
+        def _backward(grad: np.ndarray) -> None:
+            grad_self = grad @ np.swapaxes(other.data, -1, -2)
+            grad_other = np.swapaxes(self.data, -1, -2) @ grad
             # Batched matmul can broadcast leading dimensions too.
             self.grad = self.grad + _unbroadcast(grad_self, self.shape)
             other.grad = other.grad + _unbroadcast(grad_other, other.shape)
@@ -422,8 +477,7 @@ class Tensor:
         )
         in_shape = self.shape
 
-        def _backward() -> None:
-            grad = out.grad
+        def _backward(grad: np.ndarray) -> None:
             if axis is not None and not keepdims:
                 # Put the collapsed axes back so broadcasting lines up.
                 axes = (axis,) if isinstance(axis, int) else axis
@@ -472,8 +526,7 @@ class Tensor:
         out = Tensor(result, (self,), "max")
         in_shape = self.shape
 
-        def _backward() -> None:
-            grad = out.grad
+        def _backward(grad: np.ndarray) -> None:
             expanded = result
             if axis is not None and not keepdims:
                 axes = (axis,) if isinstance(axis, int) else axis
@@ -506,8 +559,8 @@ class Tensor:
         out = Tensor(self.data.reshape(shape), (self,), "reshape")
         in_shape = self.shape
 
-        def _backward() -> None:
-            self.grad = self.grad + out.grad.reshape(in_shape)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + grad.reshape(in_shape)
 
         out._backward = _backward
         return out
@@ -523,8 +576,8 @@ class Tensor:
         out = Tensor(np.transpose(self.data, order), (self,), "T")
         inverse = np.argsort(order)
 
-        def _backward() -> None:
-            self.grad = self.grad + np.transpose(out.grad, inverse)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + np.transpose(grad, inverse)
 
         out._backward = _backward
         return out
@@ -541,9 +594,9 @@ class Tensor:
         out = Tensor(self.data[index], (self,), "index")
         in_shape = self.shape
 
-        def _backward() -> None:
+        def _backward(grad: np.ndarray) -> None:
             buffer = np.zeros(in_shape)
-            np.add.at(buffer, index, out.grad)
+            np.add.at(buffer, index, grad)
             self.grad = self.grad + buffer
 
         out._backward = _backward
@@ -579,9 +632,12 @@ class Tensor:
                 "Use a numerically stable formulation -- see nabla/losses/."
             )
         out = Tensor(np.exp(self.data), (self,), "exp")
+        # Hoisted so the closure holds the array, not the node -- see the note
+        # on closure shape at the top of this file.
+        out_data = out.data
 
-        def _backward() -> None:
-            self.grad = self.grad + out.data * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + out_data * grad
 
         out._backward = _backward
         return out
@@ -592,8 +648,8 @@ class Tensor:
             raise ValueError("log() requires all elements to be positive")
         out = Tensor(np.log(self.data), (self,), "log")
 
-        def _backward() -> None:
-            self.grad = self.grad + out.grad / self.data
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + grad / self.data
 
         out._backward = _backward
         return out
@@ -603,8 +659,8 @@ class Tensor:
         t = np.tanh(self.data)
         out = Tensor(t, (self,), "tanh")
 
-        def _backward() -> None:
-            self.grad = self.grad + (1.0 - t * t) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + (1.0 - t * t) * grad
 
         out._backward = _backward
         return out
@@ -627,8 +683,8 @@ class Tensor:
 
         out = Tensor(s, (self,), "sigmoid")
 
-        def _backward() -> None:
-            self.grad = self.grad + s * (1.0 - s) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + s * (1.0 - s) * grad
 
         out._backward = _backward
         return out
@@ -637,8 +693,8 @@ class Tensor:
         r""":math:`\max(0,x)`. Derivative is 1 where the input was positive."""
         out = Tensor(np.maximum(self.data, 0.0), (self,), "relu")
 
-        def _backward() -> None:
-            self.grad = self.grad + (self.data > 0.0) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad = self.grad + (self.data > 0.0) * grad
 
         out._backward = _backward
         return out
@@ -722,7 +778,7 @@ class Tensor:
             self.shape
         )
         for node in reversed(order):
-            node._backward()
+            node._backward(node.grad)
 
     def zero_grad(self) -> None:
         """Reset gradients on every node reachable from this one."""

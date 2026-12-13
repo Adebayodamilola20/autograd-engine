@@ -10,7 +10,6 @@ PSNR of the blurry input, so you can see the gain rather than a bare number.
 from __future__ import annotations
 
 import argparse
-import gc
 import json
 import math
 import time
@@ -90,14 +89,14 @@ def main(argv: list[str] | None = None) -> None:
         opt.step()
         run_mse += mse
         run_nll += nll
-        # Every Tensor op's _backward closure holds a reference to its own
-        # output node, so each step's graph is a reference *cycle* and is only
-        # freed when Python's cycle collector runs. The collector triggers on
-        # object counts, not bytes, and a conv node owns a multi-MB im2col
-        # buffer -- so without this the process grew ~80 MB/step and was
-        # OOM-killed. Measured: 3.1 GB after 30 steps without, flat ~450 MB with.
+        # The graph is a DAG -- no backward closure holds its own output --
+        # so dropping these releases the multi-MB im2col buffers by
+        # refcounting, right here, with no cycle collector involved. Before
+        # that fix this needed an explicit gc.collect(): the collector
+        # triggers on object counts rather than bytes, so a conv node's
+        # buffer outlived it and the process grew ~80 MB/step until it was
+        # OOM-killed (3.1 GB after 30 steps, measured).
         del mu, logvar, loss
-        gc.collect()
 
         if step % 50 == 0:
             print(f"step {step:5d}  mse {run_mse / 50:.5f}  nll {run_nll / 50:+.3f}  "
@@ -114,7 +113,6 @@ def main(argv: list[str] | None = None) -> None:
             sig = np.exp(0.5 * vlv.data)[crop]
             corr = float(np.corrcoef(err.ravel(), sig.ravel())[0, 1])
             del vm, vlv
-            gc.collect()
             history.append({"step": step, "val_psnr": vp, "blurry_psnr": vb,
                             "err_sigma_corr": corr, "seconds": time.time() - t0})
             print(f"  val PSNR {vp:.2f} dB (blurry input {vb:.2f}, gain "
