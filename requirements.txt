@@ -26,7 +26,7 @@ iniconfig==2.3.1
     # via pytest
 kiwisolver==1.5.1
     # via matplotlib
-librt==0.16.0 ; platform_python_implementation != 'PyPy'
+librt==0.17.0 ; platform_python_implementation != 'PyPy'
     # via mypy
 matplotlib==3.10.9 ; python_full_version < '3.11'
     # via nabla-autograd
